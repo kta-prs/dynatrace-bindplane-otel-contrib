@@ -27,6 +27,7 @@ import (
 	"github.com/dynatrace/dynatrace-bindplane-otel-contrib/extension/opampgateway/internal/metadata"
 	"github.com/gorilla/websocket"
 	"github.com/open-telemetry/opamp-go/protobufs"
+	"go.opentelemetry.io/collector/extension/extensionauth"
 	"go.uber.org/zap"
 )
 
@@ -61,7 +62,8 @@ type upstreamConnectionSettings struct {
 	userAgent string
 	// agentID is the ID of the collector hosting the gateway. When non-empty
 	// the connection identifies itself upstream as "<agentID>/<id>".
-	agentID string
+	agentID       string
+	authenticator extensionauth.HTTPClient
 }
 
 func newUpstreamConnection(dialer websocket.Dialer, telemetry *metadata.TelemetryBuilder, settings upstreamConnectionSettings, id string, logger *zap.Logger) *upstreamConnection {
@@ -364,10 +366,16 @@ func (c *upstreamConnection) ensureConnected(ctx context.Context, id string) (*w
 func (c *upstreamConnection) tryConnectOnce(ctx context.Context, id string) (*websocket.Conn, error) {
 	var resp *http.Response
 
-	conn, resp, err := c.dialer.DialContext(ctx, c.settings.endpoint, c.header(id))
+	var conn *websocket.Conn
+	var err error
+	if c.settings.authenticator == nil {
+		conn, resp, err = c.dialer.DialContext(ctx, c.settings.endpoint, c.header(id))
+	} else {
+		conn, resp, err = c.dialAuthenticated(ctx, id)
+	}
 	if err != nil {
 		if resp != nil {
-			return nil, fmt.Errorf("server responded with status: %s", resp.Status)
+			return nil, fmt.Errorf("server responded with status: %s: %w", resp.Status, err)
 		}
 		return nil, err
 	}

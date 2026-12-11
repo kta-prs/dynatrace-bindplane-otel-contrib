@@ -19,6 +19,7 @@ import (
 	"net/http"
 	"net/url"
 
+	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/config/confighttp"
 	"go.opentelemetry.io/collector/config/configtls"
 )
@@ -27,6 +28,7 @@ import (
 type ServerConfig struct {
 	Endpoint    string                 `mapstructure:"endpoint"`
 	Headers     http.Header            `mapstructure:"headers"`
+	Auth        *component.ID          `mapstructure:"auth,omitempty"`
 	TLS         configtls.ClientConfig `mapstructure:"tls,omitempty"`
 	Connections int                    `mapstructure:"connections"`
 	// AgentID identifies the collector hosting the gateway. It is sent to the

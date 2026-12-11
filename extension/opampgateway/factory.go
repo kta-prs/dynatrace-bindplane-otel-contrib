@@ -19,7 +19,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/dynatrace/dynatrace-bindplane-otel-contrib/extension/opampgateway/internal/gateway"
 	"github.com/dynatrace/dynatrace-bindplane-otel-contrib/extension/opampgateway/internal/metadata"
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/config/confighttp"
@@ -57,26 +56,19 @@ func createOpAMPGateway(ctx context.Context, cs extension.Settings, cfg componen
 
 	oCfg := cfg.(*Config)
 
-	tlsConfig, err := oCfg.Server.TLS.LoadTLSConfig(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("load upstream TLS config: %w", err)
-	}
-
-	settings := gateway.Settings{
-		UpstreamOpAMPAddress: oCfg.Server.Endpoint,
-		Headers:              oCfg.Server.Headers,
-		TLSConfig:            tlsConfig,
-		UpstreamConnections:  oCfg.Server.Connections,
-		OpAMPServer:          oCfg.Listener,
-		BuildInfo:            cs.BuildInfo,
-		AgentID:              resolveAgentID(oCfg.Server.AgentID, cs.TelemetrySettings),
-	}
-
-	gw := gateway.New(cs.Logger, settings, t)
-	return &OpAMPGateway{
-		gateway:           gw,
+	o := &OpAMPGateway{
+		config:            oCfg,
+		telemetry:         t,
+		logger:            cs.Logger,
+		buildInfo:         cs.BuildInfo,
 		telemetrySettings: cs.TelemetrySettings,
-	}, nil
+	}
+	if oCfg.Server.Auth == nil {
+		if err := o.initialize(ctx, nil); err != nil {
+			return nil, err
+		}
+	}
+	return o, nil
 }
 
 // resolveAgentID returns the agent ID to advertise on upstream connections. The

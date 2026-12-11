@@ -67,11 +67,33 @@ graph LR
 |-------|------|---------|-------------|
 | `server.endpoint` | string | *(required)* | WebSocket URL of the upstream OpAMP server. Must use `ws://` or `wss://` scheme. |
 | `server.headers` | map | *(none)* | HTTP headers sent on upstream connections (e.g. `Authorization`). Setting `User-Agent` here overrides the default described below. |
+| `server.auth` | string | *(none)* | ID of an enabled HTTP client authentication extension, used for every upstream WebSocket handshake, including reconnects. Use `wss://` to protect credentials in transit. |
 | `server.tls` | [TLS config](https://pkg.go.dev/go.opentelemetry.io/collector/config/configtls#ClientConfig) | *(none)* | TLS configuration for the upstream client connection. |
 | `server.connections` | int | `1` | Number of persistent WebSocket connections to maintain to the upstream server. |
 | `server.agent_id` | string | *(see below)* | ID of the collector hosting the gateway, sent upstream as the `<agent-id>/upstream-N` prefix of the `X-Opamp-Gateway-Connection-Id` header. When unset, the extension uses the collector's `service.instance.id` resource attribute. If neither is available the header is just `upstream-N`. |
 | `listener.endpoint` | string | `"0.0.0.0:0"` | Address the downstream server listens on for agent connections. |
 | `listener.tls` | [TLS config](https://pkg.go.dev/go.opentelemetry.io/collector/config/configtls#ServerConfig) | *(none)* | TLS configuration for the downstream server. |
+
+To authenticate upstream connections with custom authenticate process, configure and enable the
+`auth_client` extension and set `server.auth: auth_client`. The gateway declares
+the authenticator as a dependency and loads upstream TLS files after it starts,
+allowing custom authenticate process to create them. If `server.headers` includes `Authorization`, the
+authenticator may replace it.
+
+```yaml
+extensions:
+  auth_client:
+    # Configure the OCA client for your environment.
+  opampgateway:
+    server:
+      endpoint: wss://opamp.example.com/v1/opamp
+      auth: auth_client
+    listener:
+      endpoint: 0.0.0.0:4320
+
+service:
+  extensions: [auth_client, opampgateway]
+```
 
 ### User agent
 

@@ -29,6 +29,7 @@ import (
 	"github.com/open-telemetry/opamp-go/protobufs"
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/config/confighttp"
+	"go.opentelemetry.io/collector/extension/extensionauth"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
 	"go.uber.org/zap"
@@ -51,6 +52,7 @@ type Settings struct {
 	OpAMPServer          confighttp.ServerConfig
 	AuthTimeout          time.Duration
 	BuildInfo            component.BuildInfo
+	Authenticator        extensionauth.HTTPClient
 	// AgentID identifies the collector hosting the gateway. When non-empty it
 	// prefixes the X-Opamp-Gateway-Connection-Id header sent upstream.
 	AgentID string

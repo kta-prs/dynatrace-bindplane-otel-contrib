@@ -24,6 +24,7 @@ import (
 	"github.com/dynatrace/dynatrace-bindplane-otel-contrib/extension/opampgateway/internal/metadata"
 	"github.com/dynatrace/dynatrace-bindplane-otel-contrib/extension/opampgateway/internal/version"
 	"github.com/gorilla/websocket"
+	"go.opentelemetry.io/collector/extension/extensionauth"
 	"go.uber.org/zap"
 )
 
@@ -55,6 +56,7 @@ type client struct {
 	upstreamEndpoint string
 	connectionCount  int
 	agentID          string
+	authenticator    extensionauth.HTTPClient
 
 	clientConnectionsWg     *sync.WaitGroup
 	clientConnectionsCancel context.CancelFunc
@@ -83,6 +85,7 @@ func newClient(settings Settings, telemetry *metadata.TelemetryBuilder, callback
 		upstreamEndpoint:      settings.UpstreamOpAMPAddress,
 		connectionCount:       settings.UpstreamConnections,
 		agentID:               settings.AgentID,
+		authenticator:         settings.Authenticator,
 		clientConnectionsWg:   &sync.WaitGroup{},
 		noUpstreamLog:         newLogLimiter(noUpstreamLogInterval),
 		telemetry:             telemetry,
@@ -110,10 +113,11 @@ func (c *client) startClientConnections(ctx context.Context) {
 		id := fmt.Sprintf("upstream-%d", i)
 
 		clientConnection := newUpstreamConnection(c.dialer, c.telemetry, upstreamConnectionSettings{
-			endpoint:  c.upstreamEndpoint,
-			headers:   c.headers,
-			userAgent: c.userAgent,
-			agentID:   c.agentID,
+			endpoint:      c.upstreamEndpoint,
+			headers:       c.headers,
+			userAgent:     c.userAgent,
+			agentID:       c.agentID,
+			authenticator: c.authenticator,
 		}, id, c.logger)
 
 		c.pool.add(clientConnection)

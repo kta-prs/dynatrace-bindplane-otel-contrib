@@ -20,7 +20,21 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/collector/config/confighttp"
 	"go.opentelemetry.io/collector/config/confignet"
+	"go.opentelemetry.io/collector/confmap"
 )
+
+func TestServerAuthConfig(t *testing.T) {
+	for _, name := range []string{"auth_client", "auth_client/custom"} {
+		t.Run(name, func(t *testing.T) {
+			cfg := NewFactory().CreateDefaultConfig().(*Config)
+			require.NoError(t, confmap.NewFromStringMap(map[string]any{
+				"server": map[string]any{"auth": name},
+			}).Unmarshal(cfg))
+			require.NotNil(t, cfg.Server.Auth)
+			require.Equal(t, name, cfg.Server.Auth.String())
+		})
+	}
+}
 
 func TestConfigValidate(t *testing.T) {
 	validConfig := func() *Config {
